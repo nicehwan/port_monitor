@@ -1,0 +1,47 @@
+name: Desktop checks and installers
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            release: macos
+            artifact: macos-universal
+          - os: windows-latest
+            release: windows
+            artifact: windows-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - if: runner.os == 'macOS'
+        run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: node scripts/cargo.mjs fmt --manifest-path src-tauri/Cargo.toml --check
+      - run: npm run test:native
+      - run: npm run check:native
+      - run: npm run release:${{ matrix.release }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: port-monitor-${{ matrix.artifact }}
+          path: releases/v*/
+          if-no-files-found: error
+          retention-days: 14

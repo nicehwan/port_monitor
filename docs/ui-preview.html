@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Port Monitor — 화면 시안</title>
+  <style>
+    :root { color-scheme: light; --bg:#f3f5f7; --panel:#fff; --text:#19262e; --muted:#65737e; --line:#e4e9ed; --accent:#087f73; --soft:#e8f5f1; --danger:#ba4147; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    button,input { font:inherit; }
+    button { cursor:pointer; }
+    button:focus-visible,input:focus-visible,a:focus-visible { outline:3px solid #63b8ac; outline-offset:3px; }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    .shell { max-width:1440px; margin:auto; padding:34px 38px 20px; }
+    .eyebrow { color:var(--accent); text-transform:uppercase; letter-spacing:.16em; font-size:10px; font-weight:750; }
+    header,.actions,.heading,.filterbar,.statusline,.detail-title,.rowline,.modal-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    header { margin-bottom:25px; }
+    h1 { font-size:27px; letter-spacing:-1px; margin:3px 0 4px; font-weight:720; }
+    p { margin:0; }
+    .muted { color:var(--muted); }
+    .small { font-size:12px; }
+    .actions { justify-content:flex-end; flex-wrap:wrap; }
+    .btn { border:1px solid var(--line); background:var(--panel); color:var(--text); padding:8px 13px; border-radius:8px; font-weight:560; }
+    .btn:hover:not(:disabled) { border-color:#a5bab5; }
+    .btn.primary { background:var(--accent); border-color:var(--accent); color:white; }
+    .btn.danger { color:var(--danger); border-color:#edcdd0; background:#fff8f8; }
+    .badge { display:inline-flex; align-items:center; gap:6px; color:var(--muted); border-radius:6px; font-size:11px; padding:3px 7px; background:var(--bg); white-space:nowrap; }
+    .badge.green { background:var(--soft); color:var(--accent); }
+    .dot { width:6px; height:6px; border-radius:50%; background:currentColor; }
+    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:22px; }
+    .stat { padding:17px 20px; background:var(--panel); border:1px solid var(--line); border-radius:12px; }
+    .stat label { display:block; color:var(--muted); font-size:12px; margin-bottom:4px; }
+    .stat strong { font-size:28px; font-weight:650; letter-spacing:-.8px; }
+    .stat span { margin-left:7px; font-size:11px; color:var(--muted); }
+    .workspace { display:grid; grid-template-columns:minmax(0,1fr) 302px; border:1px solid var(--line); background:var(--panel); border-radius:13px; overflow:hidden; min-height:480px; }
+    .list { min-width:0; }
+    .heading { padding:19px 20px 13px; }
+    h2 { font-size:15px; margin:0; font-weight:650; }
+    .search { display:block; width:calc(100% - 40px); margin:0 20px 12px; border:1px solid var(--line); background:var(--bg); color:var(--text); padding:10px 12px; border-radius:8px; }
+    .filterbar { justify-content:flex-start; gap:5px; padding:0 20px 16px; flex-wrap:wrap; }
+    .chip { border:1px solid transparent; border-radius:6px; background:transparent; color:var(--muted); padding:5px 9px; font-size:12px; }
+    .chip.active { color:var(--accent); background:var(--soft); font-weight:650; }
+    .filter-divider { height:15px; width:1px; background:var(--line); margin:0 6px; }
+    .table-scroll { overflow:auto; }
+    table { width:100%; border-collapse:collapse; white-space:nowrap; }
+    th { background:var(--bg); color:var(--muted); font-size:10px; text-align:left; font-weight:600; padding:10px 13px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+    td { border-bottom:1px solid var(--line); padding:14px 13px; font-size:12px; }
+    th:first-child,td:first-child { padding-left:20px; }
+    tr.selected { background:#f0f9f6; }
+    tr:hover { background:#f6faf9; }
+    .port-button { border:0; padding:0; background:transparent; color:var(--text); font:650 13px ui-monospace,SFMono-Regular,Consolas,monospace; }
+    .selected .port-button { color:var(--accent); }
+    .mono { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+    .secondary { display:block; color:var(--muted); font-size:10px; margin-top:3px; }
+    .protocol { font-size:10px; color:var(--muted); background:var(--bg); padding:3px 5px; border:1px solid var(--line); border-radius:4px; }
+    .detail { border-left:1px solid var(--line); padding:20px; }
+    .detail-title { margin-bottom:20px; }
+    .detail-port { font-size:35px; font-weight:650; letter-spacing:-1px; margin-bottom:1px; }
+    .detail section { padding:17px 0; border-top:1px solid var(--line); }
+    .section-label { font-size:10px; color:var(--muted); font-weight:650; letter-spacing:.05em; margin:0 0 12px; }
+    .rowline { font-size:12px; align-items:flex-start; margin:9px 0; }
+    .rowline > :first-child { color:var(--muted); flex-shrink:0; }
+    .rowline > :last-child { text-align:right; overflow-wrap:anywhere; }
+    .path { background:var(--bg); padding:9px; border-radius:6px; font-size:10px; overflow-wrap:anywhere; margin-top:9px; }
+    .detail-copy { font-size:12px; margin:8px 0; }
+    .impact { padding:10px; font-size:11px; background:var(--bg); border-radius:7px; margin:12px 0; color:var(--muted); }
+    .full { width:100%; }
+    .statusline { font-size:10px; color:var(--muted); padding:14px 2px; flex-wrap:wrap; }
+    .preview-note { border:1px dashed #c6d4d2; background:#edf3f1; border-radius:8px; padding:11px 14px; font-size:11px; color:#496761; display:flex; gap:10px; justify-content:space-between; }
+    .preview-note a { color:inherit; }
+    #empty { padding:42px 20px; text-align:center; color:var(--muted); }
+    dialog { padding:26px; border:1px solid var(--line); border-radius:14px; max-width:440px; width:calc(100% - 32px); color:var(--text); background:var(--panel); box-shadow:0 24px 100px #152f352b; }
+    dialog::backdrop { background:#10242b66; backdrop-filter:blur(3px); }
+    dialog h2 { font-size:19px; margin-bottom:12px; }
+    dialog p { font-size:13px; margin-bottom:12px; }
+    .modal-actions { justify-content:flex-end; margin-top:22px; }
+    .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); padding:12px 20px; background:#183a35; color:white; border-radius:10px; box-shadow:0 6px 30px #122c3026; max-width:90vw; font-size:12px; }
+    [hidden] { display:none !important; }
+    @media(max-width:1100px) { .shell{padding:24px;} .workspace{grid-template-columns:minmax(0,1fr) 275px;} .scope-col{display:none;} }
+    @media(max-width:800px) { .shell{padding:18px;} header{align-items:flex-start;flex-direction:column;} .workspace{grid-template-columns:1fr;} .detail{border-left:0;border-top:1px solid var(--line);} .stat{padding:12px;} .stat span{display:block;margin:0;} .preview-note{flex-direction:column;} }
+    @media(prefers-color-scheme:dark) {
+      :root{color-scheme:dark;--bg:#141d23;--panel:#1c282f;--text:#e0e8ec;--muted:#9aaeb9;--line:#2d3e47;--accent:#71d1bd;--soft:#233e38;--danger:#f1959b;}
+      tr.selected{background:#244039;} tr:hover{background:#253730;} .btn.primary{background:#276c5d;border-color:#398876;color:#eefbf7;} .btn.danger{background:#3d2b30;border-color:#6c4048;} .preview-note{background:#20352f;border-color:#3c5d52;color:#b4d6c9;}
+    }
+  </style>
+</head>
+<body>
+<main class="shell">
+  <header>
+    <div><div class="eyebrow">Your local network, at a glance</div><h1>Port Monitor</h1><p class="muted small">사용 중인 포트를 확인하고, 필요한 프로세스를 관리하세요.</p></div>
+    <div class="actions"><span class="badge green" id="live"><span class="dot"></span>모니터링 예시</span><button class="btn" id="pause">일시 정지</button><button class="btn primary" id="refresh">↻ 새로고침</button></div>
+  </header>
+  <div class="stats">
+    <div class="stat"><label>사용 중인 포트 항목</label><strong id="count">6</strong><span>TCP 수신 대기 + UDP 바인딩</span></div>
+    <div class="stat"><label>소유 프로세스</label><strong id="process-count">5</strong><span>중복 PID 제외</span></div>
+    <div class="stat"><label>모든 인터페이스 바인딩</label><strong id="wildcard-count">2</strong><span>실제 외부 접근 여부는 별도</span></div>
+  </div>
+  <div class="workspace">
+    <section class="list" aria-labelledby="list-title">
+      <div class="heading"><h2 id="list-title">포트 목록 <span class="muted small" id="visible-count">6개</span></h2><span class="muted small">포트 번호 ↑</span></div>
+      <input id="search" class="search" type="search" placeholder="포트, 프로세스, PID 또는 설명 검색…" aria-label="포트 목록 검색">
+      <div class="filterbar" aria-label="목록 필터">
+        <button class="chip active" data-protocol="all" aria-pressed="true">전체</button><button class="chip" data-protocol="TCP" aria-pressed="false">TCP</button><button class="chip" data-protocol="UDP" aria-pressed="false">UDP</button><span class="filter-divider"></span><button class="chip" id="mine" aria-pressed="false">내 프로세스</button><button class="chip" id="wildcard" aria-pressed="false">모든 인터페이스</button>
+      </div>
+      <div class="table-scroll"><table><thead><tr><th>포트</th><th>프로토콜</th><th>프로세스 / PID</th><th>설명</th><th class="scope-col">바인딩 범위</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div id="empty" hidden>조건에 맞는 포트가 없습니다.</div>
+    </section>
+    <aside class="detail" id="detail" aria-label="선택한 포트 상세"></aside>
+  </div>
+  <div class="statusline"><span id="status" role="status">● 예제 스냅샷 · 일반 사용자 보기 · 일부 시스템 정보는 제한될 수 있음</span><span>갱신 주기 2초 예시 · IPv4 / IPv6 지원 예정</span></div>
+  <div class="preview-note"><span><strong>화면 시안</strong> — 모든 데이터는 예제입니다. 검색·필터·상세·종료 확인창을 체험할 수 있으며 실제 포트와 프로세스에는 접근하지 않습니다.</span><a href="design.md">설계 문서 ↗</a></div>
+</main>
+<dialog id="confirm-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-description">
+  <h2 id="dialog-title">프로세스를 종료할까요?</h2><p id="dialog-description"></p><div class="impact" id="dialog-impact"></div><p class="muted small">프로세스의 다른 작업도 중단될 수 있습니다. 실제 앱에서는 대상과 권한을 다시 확인한 뒤 정상 종료를 요청합니다.</p><div class="modal-actions"><button class="btn" id="cancel" autofocus>취소</button><button class="btn danger" id="confirm">종료 흐름 체험</button></div>
+</dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+  const entries = [
+    {port:3000,proto:'TCP',name:'node',pid:18420,owner:'나',address:'127.0.0.1',scope:'루프백',state:'LISTEN',description:'Node.js 프로세스',source:'프로세스 기반',path:'/opt/homebrew/bin/node',note:'프로세스명으로 확인했습니다. 웹 프레임워크와 프로젝트는 자동 식별하지 않았습니다.'},
+    {port:5353,proto:'UDP',name:'mDNSResponder',pid:412,owner:'root',address:'0.0.0.0',scope:'모든 인터페이스',state:'BOUND',description:'로컬 네트워크 이름 검색',source:'프로세스 기반',path:'/usr/sbin/mDNSResponder',protected:true,note:'macOS의 Bonjour 및 로컬 네트워크 이름 검색을 담당하는 시스템 프로세스입니다.'},
+    {port:5432,proto:'TCP',name:'postgres',pid:9201,owner:'나',address:'127.0.0.1',scope:'루프백',state:'LISTEN',description:'PostgreSQL 데이터베이스',source:'프로세스 기반',path:'/opt/homebrew/bin/postgres',note:'프로세스명에 따른 설명입니다. 5432/TCP 역시 PostgreSQL에 흔히 사용됩니다.'},
+    {port:6379,proto:'TCP',name:'redis-server',pid:9305,owner:'나',address:'127.0.0.1',scope:'루프백',state:'LISTEN',description:'Redis 데이터 저장소',source:'프로세스 기반',path:'/opt/homebrew/bin/redis-server',note:'프로세스명에 따른 설명입니다. 캐시나 개발용 데이터 저장소일 수 있습니다.'},
+    {port:8080,proto:'TCP',name:'python3',pid:20142,owner:'나',address:'0.0.0.0',scope:'모든 인터페이스',state:'LISTEN',description:'Python 프로세스',source:'프로세스 기반',path:'/opt/homebrew/bin/python3',note:'8080/TCP는 개발용 HTTP 서비스에 흔히 사용되지만, 포트 번호만으로 실제 서비스를 확정할 수 없습니다.'},
+    {port:24678,proto:'TCP',name:'node',pid:18420,owner:'나',address:'127.0.0.1',scope:'루프백',state:'LISTEN',description:'Node.js 프로세스',source:'프로세스 기반',path:'/opt/homebrew/bin/node',note:'3000번 포트와 같은 프로세스가 사용합니다. 프로세스를 종료하면 두 포트가 함께 영향을 받습니다.'}
+  ];
+  const $ = (selector) => document.querySelector(selector);
+  const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let selected = entries[0], protocol = 'all', mine = false, wildcard = false, paused = false, toastTimer;
+  function toast(message) {
+    clearTimeout(toastTimer); $('#toast').textContent = message; $('#toast').hidden = false;
+    toastTimer = setTimeout(() => { $('#toast').hidden = true; }, 4500);
+  }
+  function render() {
+    const term = $('#search').value.trim().toLowerCase();
+    const shown = entries.filter((e) => (protocol === 'all' || e.proto === protocol) && (!mine || e.owner === '나') && (!wildcard || e.scope === '모든 인터페이스') && `${e.port} ${e.proto} ${e.name} ${e.pid} ${e.description} ${e.address}`.toLowerCase().includes(term));
+    if (!shown.includes(selected)) selected = shown[0] || null;
+    $('#visible-count').textContent = `${shown.length}개`;
+    $('#empty').hidden = shown.length !== 0;
+    $('#rows').innerHTML = shown.map((e) => `<tr class="${e === selected ? 'selected' : ''}" data-port="${e.port}"><td><button class="port-button" aria-label="${e.port} ${escapeHtml(e.name)} 상세 보기" aria-pressed="${e === selected}">${e.port}</button><span class="secondary mono">${escapeHtml(e.address)}</span></td><td><span class="protocol">${e.proto}</span></td><td>${escapeHtml(e.name)}<span class="secondary mono">${e.pid} · ${e.owner}</span></td><td>${escapeHtml(e.description)}<span class="secondary">${e.source}</span></td><td class="scope-col"><span class="badge ${e.scope === '루프백' ? 'green' : ''}">${e.scope}</span></td></tr>`).join('');
+    document.querySelectorAll('#rows tr').forEach((row) => row.addEventListener('click', () => { selected = entries.find((e) => e.port === Number(row.dataset.port)); render(); }));
+    renderDetail();
+  }
+  function renderDetail() {
+    const e = selected;
+    if (!e) { $('#detail').innerHTML = '<h2>선택한 포트 없음</h2><p class="muted small" style="margin-top:12px">검색 조건을 바꿔 포트를 선택하세요.</p>'; return; }
+    const related = entries.filter((item) => item.pid === e.pid).map((item) => item.port).join(', ');
+    $('#detail').innerHTML = `<div class="detail-title"><span class="eyebrow">Port details</span><span class="badge ${e.protected ? '' : 'green'}">${e.protected ? '시스템 보호' : '내 프로세스'}</span></div><div class="detail-port mono">${e.port}<span class="muted" style="font-size:14px;letter-spacing:0"> / ${e.proto}</span></div><p class="muted small mono">${escapeHtml(e.address)} · ${e.state}</p><section style="margin-top:20px"><h3 class="section-label">프로세스</h3><div class="rowline"><span>프로세스명</span><strong>${escapeHtml(e.name)}</strong></div><div class="rowline"><span>PID</span><span class="mono">${e.pid}</span></div><div class="rowline"><span>소유자</span><span>${e.owner === '나' ? '나 · 현재 사용자' : 'root · 시스템'}</span></div><div class="rowline"><span>바인딩 범위</span><span>${e.scope}</span></div><div class="path mono">${escapeHtml(e.path)}</div></section><section><h3 class="section-label">이 포트는 무엇인가요?</h3><strong class="small">${escapeHtml(e.description)}</strong><p class="muted detail-copy">${escapeHtml(e.note)}</p><span class="badge">${e.source}</span></section><section><h3 class="section-label">프로세스 관리</h3><p class="small">이 프로세스가 사용하는 포트</p><p class="mono small" style="margin-top:6px">${related}</p><div class="impact">${e.protected ? '이 시안에서는 핵심 시스템 프로세스의 종료를 허용하지 않습니다.' : '종료 시 위 포트와 이 프로세스의 다른 작업도 함께 중단될 수 있습니다.'}</div><button class="btn danger full" id="terminate" ${e.protected || paused ? 'disabled' : ''}>${e.protected ? '보호된 시스템 프로세스' : paused ? '모니터링 재개 후 종료 가능' : '프로세스 종료…'}</button></section>`;
+    $('#terminate').addEventListener('click', () => {
+      $('#dialog-description').textContent = `${e.name} (PID ${e.pid})에 정상 종료를 요청하는 단계입니다.`;
+      $('#dialog-impact').textContent = `영향을 받는 포트: ${related} · 현재 사용자 권한`;
+      $('#confirm-dialog').showModal(); $('#cancel').focus();
+    });
+  }
+  $('#search').addEventListener('input', render);
+  document.querySelectorAll('[data-protocol]').forEach((button) => button.addEventListener('click', () => {
+    protocol = button.dataset.protocol;
+    document.querySelectorAll('[data-protocol]').forEach((other) => { const active = other === button; other.classList.toggle('active', active); other.setAttribute('aria-pressed', String(active)); });
+    render();
+  }));
+  $('#mine').addEventListener('click', () => { mine = !mine; $('#mine').classList.toggle('active', mine); $('#mine').setAttribute('aria-pressed', String(mine)); render(); });
+  $('#wildcard').addEventListener('click', () => { wildcard = !wildcard; $('#wildcard').classList.toggle('active', wildcard); $('#wildcard').setAttribute('aria-pressed', String(wildcard)); render(); });
+  $('#pause').addEventListener('click', () => {
+    paused = !paused; $('#pause').textContent = paused ? '모니터링 재개' : '일시 정지';
+    $('#live').innerHTML = `<span class="dot"></span>${paused ? '일시 정지 예시' : '모니터링 예시'}`;
+    $('#live').classList.toggle('green', !paused);
+    $('#status').textContent = paused ? 'Ⅱ 일시 정지 예시 · 재개하면 최신 상태를 확인합니다.' : '● 예제 스냅샷 · 일반 사용자 보기 · 일부 시스템 정보는 제한될 수 있음';
+    renderDetail();
+  });
+  $('#refresh').addEventListener('click', () => { toast('시안입니다. 실제 포트를 조회하지 않고 예제 데이터를 표시합니다.'); render(); });
+  $('#cancel').addEventListener('click', () => $('#confirm-dialog').close());
+  $('#confirm').addEventListener('click', () => { $('#confirm-dialog').close(); toast('종료 확인 흐름을 체험했습니다. 실제 프로세스는 종료되지 않았습니다.'); });
+  $('#count').textContent = entries.length;
+  $('#process-count').textContent = new Set(entries.map((e) => e.pid)).size;
+  $('#wildcard-count').textContent = entries.filter((e) => e.scope === '모든 인터페이스').length;
+  render();
+</script>
+</body>
+</html>

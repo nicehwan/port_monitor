@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "Only the bundled main window may use the port monitor commands.",
+  "windows": ["main"],
+  "permissions": ["core:default", "allow-refresh-snapshot", "allow-prepare-termination", "allow-terminate-process", "allow-load-settings", "allow-save-settings", "allow-get-activity", "allow-copy-text"]
+}

@@ -1,0 +1,15 @@
+node_modules/
+dist/
+releases/
+.tools/
+.npm-cache/
+src-tauri/target/
+src-tauri/gen/
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+*.p12
+*.pfx
+*.key

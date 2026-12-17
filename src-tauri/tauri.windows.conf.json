@@ -1,0 +1,17 @@
+{
+  "build": { "windows": { "staticVCRuntime": true } },
+  "bundle": {
+    "targets": ["nsis"],
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Korean", "English"],
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico",
+        "startMenuFolder": "Port Monitor",
+        "compression": "lzma"
+      }
+    }
+  }
+}
