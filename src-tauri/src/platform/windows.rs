@@ -315,10 +315,16 @@ pub fn signal(request: &TerminationRequest) -> AppResult<bool> {
         return Err(AppError::new("stale_process", "프로세스가 변경되었습니다."));
     }
     let mut critical = 0;
-    if unsafe { IsProcessCritical(handle.0, &mut critical) } == 0 || critical != 0 {
+    if unsafe { IsProcessCritical(handle.0, &mut critical) } == 0 {
+        return Err(last_error(
+            "process_unavailable",
+            "프로세스의 시스템 보호 여부를 확인할 수 없습니다",
+        ));
+    }
+    if critical != 0 {
         return Err(AppError::new(
             "protected",
-            "중요 시스템 프로세스이거나 보호 여부를 확인할 수 없습니다.",
+            "중요 시스템 프로세스는 종료할 수 없습니다.",
         ));
     }
     if request.mode == TerminationMode::Force {
@@ -330,11 +336,17 @@ pub fn signal(request: &TerminationRequest) -> AppResult<bool> {
             pid: request.target.identity.pid,
             windows: Vec::new(),
         };
-        unsafe {
+        if unsafe {
             EnumWindows(
                 Some(find_window),
                 (&mut search as *mut WindowSearch) as LPARAM,
-            );
+            )
+        } == 0
+        {
+            return Err(last_error(
+                "signal_failed",
+                "프로세스 창을 조회할 수 없습니다",
+            ));
         }
         if search.windows.is_empty() {
             return Ok(false);

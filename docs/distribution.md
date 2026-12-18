@@ -1,11 +1,11 @@
 # 배포 파일 만들기
 
-배포 폴더는 `releases/v0.1.0/`입니다. 사용자 PC에는 개발 도구 없이 설치 파일만 전달하면 됩니다.
+배포 폴더는 `releases/v0.1.3/`입니다. 사용자 PC에는 개발 도구 없이 설치 파일만 전달하면 됩니다.
 
 | 파일 | 대상 |
 | --- | --- |
-| `PortMonitor-0.1.0-macos-universal.dmg` | macOS 13 이상, Apple Silicon 및 Intel |
-| `PortMonitor-0.1.0-windows-x64-setup.exe` | Windows 10/11 x64 |
+| `PortMonitor-0.1.3-macos-universal.dmg` | macOS 13 이상, Apple Silicon 및 Intel |
+| `PortMonitor-0.1.3-windows-x64-setup.exe` | Windows 10/11 x64 |
 | `설치안내.txt` | 설치 순서·런타임·서명 상태 |
 | `SHA256SUMS.txt` | 각 설치 파일의 SHA-256 해시 |
 | `manifest.json` | 버전·파일 크기·아키텍처·서명 상태 |

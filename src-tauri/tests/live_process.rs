@@ -26,6 +26,12 @@ impl Fixture {
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            // Reproduce a background server with no GUI or console window.
+            command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        }
         let mut fixture = Self(
             command.spawn().unwrap(),
             FixtureInfo {
@@ -199,6 +205,45 @@ fn graceful_timeout_requires_a_new_confirmation_for_force() {
         monitor.terminate(&plan.token, false).unwrap().status,
         "terminated"
     );
+}
+
+#[test]
+#[cfg(target_os = "windows")]
+fn force_terminates_a_windowless_server_and_releases_tcp_and_udp() {
+    let directory = tempfile::tempdir().unwrap();
+    let mut fixture = Fixture::start(directory.path(), false);
+    let mut monitor = Monitor::new(directory.path().join("settings"));
+    let snapshot = monitor.refresh().unwrap();
+    let entry = snapshot
+        .entries
+        .iter()
+        .find(|e| e.socket.pid == Some(fixture.1.pid) && e.socket.protocol == "udp")
+        .expect("UDP fixture must be visible");
+    let identity = entry.process.as_ref().unwrap().identity.clone();
+    let mut stale = TerminationRequest {
+        target: entry.process.clone().unwrap(),
+        anchor: entry.socket.clone(),
+        requester: platform::process_info(std::process::id()).unwrap().identity,
+        mode: TerminationMode::Force,
+        issued_at: now_ms(),
+    };
+    stale.target.identity.started_at.push_str("-reused");
+    assert_eq!(platform::signal(&stale).unwrap_err().code, "stale_process");
+    assert!(platform::same_process_running(&identity).unwrap());
+
+    let plan = monitor
+        .prepare(&snapshot.id, &entry.key, TerminationMode::Force)
+        .unwrap();
+    assert!(plan.affected.iter().any(|s| s.local_port == fixture.1.tcp));
+    assert!(plan.affected.iter().any(|s| s.local_port == fixture.1.udp));
+    assert_eq!(
+        monitor.terminate(&plan.token, false).unwrap().status,
+        "terminated"
+    );
+    assert!(!platform::same_process_running(&identity).unwrap());
+    fixture.0.wait().unwrap();
+    let _tcp = TcpListener::bind(("127.0.0.1", fixture.1.tcp)).expect("TCP port must be reusable");
+    let _udp = UdpSocket::bind(("127.0.0.1", fixture.1.udp)).expect("UDP port must be reusable");
 }
 
 #[test]
